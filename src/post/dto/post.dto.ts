@@ -16,12 +16,29 @@ export class PostDTO {
   @IsString()
   content: string;
 
+  @IsOptional()
   @IsString()
-  authorId: string;
+  authorId?: string;
 
   @IsArray()
   assets: string[];
 
+  @IsOptional()
+  @IsArray()
+  tags?: string[];
+
   @IsBoolean()
   published: boolean;
+
+  @IsOptional()
+  @IsString()
+  language?: string;
+
+  @IsOptional()
+  @IsString()
+  aiSummary?: string;
+
+  @IsOptional()
+  @IsArray()
+  aiTags?: string[];
 }
