@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "cockroachdb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -17,21 +17,123 @@ model User {
   id           String  @id @default(cuid())
   email        String  @unique
   hashPassword String
-  username     String?
-  posts        Post[]
+  username     String? @unique
+  avatarUrl    String?
+  bio          String?
+
+  xp             Int       @default(0)
+  currentStreak  Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastActiveDate DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts       Post[]
+  likes       Like[]
+  comments    Comment[]
+  submissions ChallengeSubmission[]
+
+  following Follow[] @relation("following")
+  followers Follow[] @relation("followers")
 
   @@map("users")
 }
 
 model Post {
-  id        String  @id @default(cuid())
+  id        String   @id @default(cuid())
   title     String
   content   String
   assets    String[]
   tags      String[]
-  published Boolean @default(false)
+  published Boolean  @default(false)
   authorId  String
-  Author    User    @relation(fields: [authorId], references: [id])
+  Author    User     @relation(fields: [authorId], references: [id])
+
+  language   String?
+  aiSummary  String?
+  aiTags     String[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  likes    Like[]
+  comments Comment[]
 
   @@map("posts")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model DailyChallenge {
+  id         String     @id @default(cuid())
+  date       DateTime   @unique @db.Date
+  title      String
+  prompt     String
+  language   String
+  difficulty Difficulty @default(EASY)
+  xpReward   Int        @default(10)
+  createdAt  DateTime   @default(now())
+
+  submissions ChallengeSubmission[]
+
+  @@map("daily_challenges")
+}
+
+model ChallengeSubmission {
+  id          String   @id @default(cuid())
+  challengeId String
+  userId      String
+  code        String
+  passed      Boolean  @default(true)
+  submittedAt DateTime @default(now())
+
+  challenge DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@map("challenge_submissions")
 }

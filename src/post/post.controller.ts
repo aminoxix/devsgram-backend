@@ -1,36 +1,70 @@
 import { PostDTO } from './dto';
-import { PostService } from './post.service';
-import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
+import { PostService, PublicPostDTO } from './post.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { CurrentUser } from 'src/auth/current-user.decorator';
 
 @Controller('post')
 export class PostController {
   constructor(private readonly postService: PostService) {}
+
+  @UseGuards(JwtAuthGuard)
   @Post('create')
-  create(@Body() dto: PostDTO): Promise<string> {
-    return this.postService.create(dto);
+  create(
+    @Body() dto: PostDTO,
+    @CurrentUser() user: { id: string },
+  ): Promise<string> {
+    return this.postService.create(dto, user.id);
   }
+
+  @UseGuards(JwtAuthGuard)
   @Get('all')
-  getAll(): Promise<PostDTO[]> {
-    return this.postService.getAll();
+  getAll(@CurrentUser() user: { id: string }): Promise<PostDTO[]> {
+    return this.postService.getAll(user.id);
   }
+
   @Get('published')
-  getAllPublished(): Promise<PostDTO[]> {
+  getAllPublished(): Promise<PublicPostDTO[]> {
     return this.postService.getAllPublished();
   }
+
+  @UseGuards(JwtAuthGuard)
   @Get('drafts')
-  getAllDrafts(): Promise<PostDTO[]> {
-    return this.postService.getAllDrafts();
+  getAllDrafts(@CurrentUser() user: { id: string }): Promise<PostDTO[]> {
+    return this.postService.getAllDrafts(user.id);
   }
+
+  @UseGuards(JwtAuthGuard)
   @Post('update')
-  update(@Body() dto: PostDTO): Promise<string> {
-    return this.postService.update(dto);
+  update(
+    @Body() dto: PostDTO,
+    @CurrentUser() user: { id: string },
+  ): Promise<string> {
+    return this.postService.update(dto, user.id);
   }
+
+  @UseGuards(JwtAuthGuard)
   @Delete('delete')
-  delete(@Body() post: { id: string }): Promise<string> {
-    return this.postService.delete(post);
+  delete(
+    @Body() post: { id: string },
+    @CurrentUser() user: { id: string },
+  ): Promise<string> {
+    return this.postService.delete(post, user.id);
   }
+
+  @UseGuards(JwtAuthGuard)
   @Delete('delete-many')
-  deleteMany(@Body() post: { ids: string[] }): Promise<string> {
-    return this.postService.deleteMany(post);
+  deleteMany(
+    @Body() post: { ids: string[] },
+    @CurrentUser() user: { id: string },
+  ): Promise<string> {
+    return this.postService.deleteMany(post, user.id);
   }
 }

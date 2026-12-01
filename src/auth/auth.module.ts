@@ -1,11 +1,22 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
-// import { PrismaModule } from 'src/prisma/prisma.module';
+import { JwtStrategy } from './jwt.strategy';
+import { getJwtSecret, JWT_EXPIRES_IN } from './jwt.constants';
 
 @Module({
-  // imports: [PrismaModule], // import the PrismaModule to use services from it
-  providers: [AuthService],
+  imports: [
+    PassportModule,
+    JwtModule.register({
+      secret: getJwtSecret(),
+      signOptions: {
+        expiresIn: JWT_EXPIRES_IN as any,
+      },
+    }),
+  ],
+  providers: [AuthService, JwtStrategy],
   controllers: [AuthController],
 })
 export class AuthModule {}
