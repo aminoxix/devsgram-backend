@@ -6,6 +6,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 export type PublicPostDTO = PostModel & {
   Author: { id: string; username: string | null; avatarUrl: string | null };
   _count: { likes: number; comments: number };
+  likedByMe: boolean;
 };
 
 @Injectable()
@@ -124,8 +125,9 @@ export class PostService {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }
   }
-  // get all published posts (public feed)
-  async getAllPublished(): Promise<PublicPostDTO[]> {
+  // get all published posts (public feed); when called by a logged-in user,
+  // each post is annotated with whether they've liked it
+  async getAllPublished(currentUserId?: string): Promise<PublicPostDTO[]> {
     try {
       const posts = await this.prisma.post.findMany({
         where: { published: true },
@@ -135,7 +137,20 @@ export class PostService {
           _count: { select: { likes: true, comments: true } },
         },
       });
-      return posts as PublicPostDTO[];
+
+      let likedPostIds = new Set<string>();
+      if (currentUserId) {
+        const myLikes = await this.prisma.like.findMany({
+          where: { userId: currentUserId, postId: { in: posts.map((p) => p.id) } },
+          select: { postId: true },
+        });
+        likedPostIds = new Set(myLikes.map((l) => l.postId));
+      }
+
+      return posts.map((post) => ({
+        ...post,
+        likedByMe: likedPostIds.has(post.id),
+      })) as PublicPostDTO[];
     } catch (error) {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }

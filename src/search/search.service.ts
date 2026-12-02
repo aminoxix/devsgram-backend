@@ -6,7 +6,7 @@ import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
 export class SearchService {
   constructor(private prisma: PrismaService) {}
 
-  async search(query: string) {
+  async search(query: string, currentUserId?: string) {
     const q = (query ?? '').trim();
     if (!q) {
       return { users: [], posts: [] };
@@ -36,6 +36,18 @@ export class SearchService {
       }),
     ]);
 
-    return { users, posts };
+    let likedPostIds = new Set<string>();
+    if (currentUserId && posts.length > 0) {
+      const myLikes = await this.prisma.like.findMany({
+        where: { userId: currentUserId, postId: { in: posts.map((p) => p.id) } },
+        select: { postId: true },
+      });
+      likedPostIds = new Set(myLikes.map((l) => l.postId));
+    }
+
+    return {
+      users,
+      posts: posts.map((post) => ({ ...post, likedByMe: likedPostIds.has(post.id) })),
+    };
   }
 }
