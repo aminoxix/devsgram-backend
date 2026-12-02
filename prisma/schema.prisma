@@ -34,8 +34,14 @@ model User {
   comments    Comment[]
   submissions ChallengeSubmission[]
 
+  // Don't "simplify" these to match Follow's own follower/following field
+  // names -- see the comment on the Follow model below for why the relation
+  // names have to cross over.
   following Follow[] @relation("following")
   followers Follow[] @relation("followers")
+
+  conversations ConversationParticipant[]
+  messages      Message[]
 
   @@map("users")
 }
@@ -95,8 +101,14 @@ model Follow {
   followingId String
   createdAt   DateTime @default(now())
 
-  follower  User @relation("followers", fields: [followerId], references: [id], onDelete: Cascade)
-  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  // Relation names intentionally cross the field names: User.following's
+  // reverse side is the rows where *this* user is the follower (Follow.follower),
+  // and User.followers' reverse side is the rows where this user is followed
+  // (Follow.following). Matching the names straight across (follower<->followers,
+  // following<->following) would make User.following list people who follow
+  // *you* instead of people *you* follow.
+  follower  User @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
 
   @@unique([followerId, followingId])
   @@map("follows")
@@ -136,4 +148,42 @@ model ChallengeSubmission {
 
   @@unique([challengeId, userId])
   @@map("challenge_submissions")
+}
+
+// Modeled as N-participant from the start (not a 1:1-only DM) so group
+// conversations don't require a schema migration later.
+model Conversation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
 }

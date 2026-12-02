@@ -14,8 +14,26 @@ import { PrismaService } from './prisma/prisma.service';
 import { AssetModule } from './upload/asset.module';
 import { AssetService } from './upload/asset.service';
 
+import { LikeModule } from './like/like.module';
+import { CommentModule } from './comment/comment.module';
+import { FollowModule } from './follow/follow.module';
+import { UserModule } from './user/user.module';
+import { SearchModule } from './search/search.module';
+import { ConversationModule } from './conversation/conversation.module';
+
 @Module({
-  imports: [AuthModule, PrismaModule, PostModule, AssetModule],
+  imports: [
+    AuthModule,
+    PrismaModule,
+    PostModule,
+    AssetModule,
+    LikeModule,
+    CommentModule,
+    FollowModule,
+    UserModule,
+    SearchModule,
+    ConversationModule,
+  ],
   controllers: [AppController],
   providers: [AppService, PrismaService, PostService, AssetService],
 })

@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from 'src/auth/optional-jwt-auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 
 @Controller('post')
@@ -30,9 +31,12 @@ export class PostController {
     return this.postService.getAll(user.id);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('published')
-  getAllPublished(): Promise<PublicPostDTO[]> {
-    return this.postService.getAllPublished();
+  getAllPublished(
+    @CurrentUser() user: { id: string } | false,
+  ): Promise<PublicPostDTO[]> {
+    return this.postService.getAllPublished(user ? user.id : undefined);
   }
 
   @UseGuards(JwtAuthGuard)
