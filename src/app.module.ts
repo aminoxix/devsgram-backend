@@ -21,6 +21,7 @@ import { UserModule } from './user/user.module';
 import { SearchModule } from './search/search.module';
 import { ConversationModule } from './conversation/conversation.module';
 import { AiModule } from './ai/ai.module';
+import { ChallengeModule } from './challenge/challenge.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { AiModule } from './ai/ai.module';
     SearchModule,
     ConversationModule,
     AiModule,
+    ChallengeModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, PostService, AssetService],
