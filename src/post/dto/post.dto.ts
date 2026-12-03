@@ -29,16 +29,4 @@ export class PostDTO {
 
   @IsBoolean()
   published: boolean;
-
-  @IsOptional()
-  @IsString()
-  language?: string;
-
-  @IsOptional()
-  @IsString()
-  aiSummary?: string;
-
-  @IsOptional()
-  @IsArray()
-  aiTags?: string[];
 }
