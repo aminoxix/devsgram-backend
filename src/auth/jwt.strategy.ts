@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { getJwtSecret } from './jwt.constants';
+import { effectiveStreak } from 'src/common/date.helpers';
 
 export type JwtPayload = { sub: string; email: string };
 
@@ -52,6 +53,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException();
     }
-    return user;
+    // So /auth/me (and every @CurrentUser() consumer) shows the same
+    // "is the streak actually still alive" number the Today screen and
+    // leaderboard show, rather than the raw, possibly-stale DB column.
+    return { ...user, currentStreak: effectiveStreak(user) };
   }
 }
