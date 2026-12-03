@@ -20,6 +20,7 @@ import { FollowModule } from './follow/follow.module';
 import { UserModule } from './user/user.module';
 import { SearchModule } from './search/search.module';
 import { ConversationModule } from './conversation/conversation.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { ConversationModule } from './conversation/conversation.module';
     UserModule,
     SearchModule,
     ConversationModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, PostService, AssetService],

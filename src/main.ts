@@ -1,3 +1,9 @@
+// Must run before any other import touches process.env: nothing else in
+// this app loads .env (Prisma Client only resolves DATABASE_URL internally,
+// via its own schema-scoped lookup, not a general-purpose dotenv load), so
+// every other .env var (ANTHROPIC_API_KEY, AZURE_BLOB_STORAGE_*, ...) was
+// silently never reaching process.env until now.
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
