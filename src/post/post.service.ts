@@ -1,42 +1,22 @@
-import { Post as PostModel } from '@prisma/client';
 import { PostDTO } from './dto';
 import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
 import { AiService } from 'src/ai/ai.service';
+import { CommunityService } from 'src/community/community.service';
+import {
+  attachLikedByMe,
+  POST_WITH_AUTHOR_SELECT,
+  PublicPostDTO,
+} from 'src/common/post.helpers';
 
-// aiExplanation is deliberately excluded from this shape -- it's a
-// potentially-long text field nobody needs until "Explain this code" is
-// tapped on one specific post, so list endpoints select around it instead
-// of shipping it on every feed/profile/search response.
-export type PublicPostDTO = Omit<PostModel, 'aiExplanation'> & {
-  Author: { id: string; username: string | null; avatarUrl: string | null };
-  _count: { likes: number; comments: number };
-  likedByMe: boolean;
-};
-
-const POST_WITH_AUTHOR_SELECT = {
-  id: true,
-  title: true,
-  content: true,
-  assets: true,
-  tags: true,
-  published: true,
-  authorId: true,
-  language: true,
-  aiSummary: true,
-  aiTags: true,
-  createdAt: true,
-  updatedAt: true,
-  Author: { select: PUBLIC_USER_SELECT },
-  _count: { select: { likes: true, comments: true } },
-} as const;
+export type { PublicPostDTO };
 
 @Injectable()
 export class PostService {
   constructor(
     private prisma: PrismaService,
     private aiService: AiService,
+    private communityService: CommunityService,
   ) {}
 
   private async findOwnedPostOrThrow(id: string, userId: string) {
@@ -50,30 +30,36 @@ export class PostService {
     return post;
   }
 
-  // Annotates each post with whether currentUserId has liked it (false for
-  // every post when currentUserId is omitted, e.g. an anonymous feed view).
-  private async attachLikedByMe<T extends { id: string }>(
-    posts: T[],
-    currentUserId: string | undefined,
-  ): Promise<(T & { likedByMe: boolean })[]> {
-    let likedPostIds = new Set<string>();
-    if (currentUserId && posts.length > 0) {
-      const myLikes = await this.prisma.like.findMany({
-        where: { userId: currentUserId, postId: { in: posts.map((p) => p.id) } },
-        select: { postId: true },
-      });
-      likedPostIds = new Set(myLikes.map((l) => l.postId));
+  // A post with a channelId is a community post -- only a member of that
+  // channel's community may post into it (or edit/republish one that's
+  // already there, see update() below). A plain public-feed post
+  // (channelId undefined) skips this entirely. Delegates the actual
+  // membership check to CommunityService rather than re-querying
+  // Membership here, so there's one definition of "is this user a member"
+  // shared across modules instead of two that can drift apart.
+  private async assertCanPostToChannel(channelId: string, authorId: string) {
+    const channel = await this.prisma.channel.findUnique({
+      where: { id: channelId },
+      select: { communityId: true },
+    });
+    if (!channel) {
+      throw new HttpException('Channel not found', 404);
     }
-    return posts.map((post) => ({ ...post, likedByMe: likedPostIds.has(post.id) }));
+    if (!(await this.communityService.isMember(channel.communityId, authorId))) {
+      throw new ForbiddenException('Join this community before posting in it');
+    }
   }
 
   // create post -- AI fields (language/summary/tags) are always computed
   // server-side on publish, never taken from client input, so a post can't
   // be made to lie about its own analysis.
   async create(
-    { title, assets, content, tags, published }: PostDTO,
+    { title, assets, content, tags, published, channelId }: PostDTO,
     authorId: string,
   ): Promise<string> {
+    if (channelId) {
+      await this.assertCanPostToChannel(channelId, authorId);
+    }
     try {
       const ai = published ? await this.aiService.analyzePost({ title, content }) : null;
       await this.prisma.post.create({
@@ -83,14 +69,11 @@ export class PostService {
           content,
           tags: tags ?? [],
           published,
+          channelId: channelId ?? null,
           language: ai?.language ?? null,
           aiSummary: ai?.aiSummary ?? null,
           aiTags: ai?.aiTags ?? [],
-          Author: {
-            connect: {
-              id: authorId,
-            },
-          },
+          authorId,
         },
       });
       return 'Post created successfully';
@@ -104,6 +87,12 @@ export class PostService {
     userId: string,
   ): Promise<string> {
     const existing = await this.findOwnedPostOrThrow(id, userId);
+    // Re-check on every edit, not just at creation -- the author may have
+    // left (or been removed from) this channel's community since the post
+    // was made, and editing/republishing it shouldn't bypass that.
+    if (existing.channelId) {
+      await this.assertCanPostToChannel(existing.channelId, userId);
+    }
     try {
       // Only pay for a fresh analysis when the post is published and its
       // text actually changed (or it's only now being published) -- re-saving
@@ -186,34 +175,39 @@ export class PostService {
   async getAll(userId: string): Promise<PublicPostDTO[]> {
     try {
       const posts = await this.prisma.post.findMany({
-        where: { authorId: userId },
+        where: { authorId: userId, channelId: null },
         orderBy: { createdAt: 'desc' },
         select: POST_WITH_AUTHOR_SELECT,
       });
-      return (await this.attachLikedByMe(posts, userId)) as PublicPostDTO[];
+      return (await attachLikedByMe(this.prisma, posts, userId)) as PublicPostDTO[];
     } catch (error) {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }
   }
   // get all published posts (public feed); when called by a logged-in user,
-  // each post is annotated with whether they've liked it
+  // each post is annotated with whether they've liked it. channelId: null
+  // excludes community-channel posts -- those only ever show up within
+  // their own channel's listing, not the public feed.
   async getAllPublished(currentUserId?: string): Promise<PublicPostDTO[]> {
     try {
       const posts = await this.prisma.post.findMany({
-        where: { published: true },
+        where: { published: true, channelId: null },
         orderBy: { createdAt: 'desc' },
         select: POST_WITH_AUTHOR_SELECT,
       });
-      return (await this.attachLikedByMe(posts, currentUserId)) as PublicPostDTO[];
+      return (await attachLikedByMe(this.prisma, posts, currentUserId)) as PublicPostDTO[];
     } catch (error) {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }
   }
-  // get current user's draft posts
+  // get current user's draft posts. channelId: null for the same reason
+  // getAll()/getAllPublished() filter it -- a channel draft surfaced here
+  // would be editable/publishable through the generic draft flow with no
+  // membership check (unlike create()/update(), which do check).
   async getAllDrafts(userId: string): Promise<PostDTO[]> {
     try {
       const posts = await this.prisma.post.findMany({
-        where: { published: false, authorId: userId },
+        where: { published: false, authorId: userId, channelId: null },
         orderBy: { createdAt: 'desc' },
       });
       return posts;

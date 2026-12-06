@@ -1,7 +1,7 @@
 import { HttpException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { daysBeforeUtc, effectiveStreak, startOfUtcDay } from 'src/common/date.helpers';
+import { isUniqueConstraintViolation } from 'src/common/prisma.helpers';
 
 const LEADERBOARD_SIZE = 50;
 
@@ -98,7 +98,7 @@ export class ChallengeService {
         currentStreak: newStreak,
       };
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (isUniqueConstraintViolation(error)) {
         throw new HttpException("You already submitted today's challenge", 409);
       }
       throw error;

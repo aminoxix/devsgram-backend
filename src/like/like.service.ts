@@ -11,7 +11,7 @@ export class LikeService {
   // concurrent duplicate request (upsert is atomic at the DB level, unlike
   // a separate find-then-create).
   async like(postId: string, userId: string): Promise<{ liked: boolean }> {
-    await findPublishedPostOrThrow(this.prisma, postId);
+    await findPublishedPostOrThrow(this.prisma, postId, userId);
     await this.prisma.like.upsert({
       where: { postId_userId: { postId, userId } },
       update: {},

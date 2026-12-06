@@ -29,4 +29,11 @@ export class PostDTO {
 
   @IsBoolean()
   published: boolean;
+
+  // Set to post into a community channel instead of the public feed.
+  // PostService verifies the author is a member of that channel's
+  // community before accepting it.
+  @IsOptional()
+  @IsString()
+  channelId?: string;
 }

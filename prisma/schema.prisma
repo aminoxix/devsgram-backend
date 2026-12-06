@@ -43,6 +43,8 @@ model User {
   conversations ConversationParticipant[]
   messages      Message[]
 
+  memberships Membership[]
+
   @@map("users")
 }
 
@@ -60,6 +62,15 @@ model Post {
   aiSummary     String?
   aiTags        String[]
   aiExplanation String?
+
+  // Null for a public-feed post; set for a post made inside a community
+  // channel instead -- see Channel below. getAllPublished() filters this
+  // to null so channel posts don't leak into the public feed.
+  channelId String?
+  // Cascade, not SetNull -- a post orphaned back to channelId: null would
+  // reappear in the public feed (getAllPublished filters on channelId:
+  // null), which is the opposite of what deleting its community should do.
+  Channel Channel? @relation(fields: [channelId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -187,4 +198,61 @@ model Message {
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
 
   @@map("messages")
+}
+
+enum CommunityRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+// PUBLIC/PRIVATE currently only controls discoverability (whether a
+// non-member sees it in the browse/search listing) -- not an access gate.
+// Anyone can still join either kind via the same join endpoint; a real
+// invite/request-to-join flow for PRIVATE communities is future work.
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Community {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  description String?
+  visibility  CommunityVisibility @default(PUBLIC)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  memberships Membership[]
+  channels    Channel[]
+
+  @@map("communities")
+}
+
+model Membership {
+  id          String        @id @default(cuid())
+  communityId String
+  userId      String
+  role        CommunityRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+  @@map("memberships")
+}
+
+model Channel {
+  id          String   @id @default(cuid())
+  communityId String
+  name        String
+  createdAt   DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  posts     Post[]
+
+  @@unique([communityId, name])
+  @@map("channels")
 }

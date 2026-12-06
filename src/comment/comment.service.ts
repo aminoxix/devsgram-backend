@@ -9,15 +9,15 @@ export class CommentService {
   constructor(private prisma: PrismaService) {}
 
   async create(postId: string, userId: string, dto: CreateCommentDTO) {
-    await findPublishedPostOrThrow(this.prisma, postId);
+    await findPublishedPostOrThrow(this.prisma, postId, userId);
     return this.prisma.comment.create({
       data: { postId, userId, content: dto.content },
       include: { user: { select: PUBLIC_USER_SELECT } },
     });
   }
 
-  async listForPost(postId: string) {
-    await findPublishedPostOrThrow(this.prisma, postId);
+  async listForPost(postId: string, userId?: string) {
+    await findPublishedPostOrThrow(this.prisma, postId, userId);
     return this.prisma.comment.findMany({
       where: { postId },
       orderBy: { createdAt: 'asc' },

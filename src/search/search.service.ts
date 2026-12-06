@@ -21,6 +21,12 @@ export class SearchService {
       this.prisma.post.findMany({
         where: {
           published: true,
+          // Community-channel posts are only visible to members browsing
+          // their channel directly -- global search is a public surface
+          // (OptionalJwtAuthGuard, no membership context) and must not
+          // leak them, same boundary post.service.ts's getAllPublished()
+          // enforces for the public feed.
+          channelId: null,
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
             { language: { contains: q, mode: 'insensitive' } },
