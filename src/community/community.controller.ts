@@ -13,7 +13,12 @@ import { CommunityService } from './community.service';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { CurrentUser } from 'src/auth/current-user.decorator';
 import { SafeUser } from 'src/auth/jwt.strategy';
-import { CreateChannelDTO, CreateCommunityDTO, UpdateCommunityDTO } from './dto';
+import {
+  CreateChannelDTO,
+  CreateCommunityDTO,
+  UpdateCommunityDTO,
+  UpdateMemberRoleDTO,
+} from './dto';
 
 @Controller('community')
 @UseGuards(JwtAuthGuard)
@@ -62,6 +67,16 @@ export class CommunityController {
   @Get(':id/members')
   members(@Param('id') id: string, @CurrentUser() user: SafeUser) {
     return this.communityService.members(id, user.id);
+  }
+
+  @Patch(':id/members/:userId')
+  setMemberRole(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Body() dto: UpdateMemberRoleDTO,
+    @CurrentUser() user: SafeUser,
+  ) {
+    return this.communityService.setMemberRole(id, userId, user.id, dto.role);
   }
 
   @Delete(':id/members/:userId')

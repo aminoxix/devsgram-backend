@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
+import { sortByMatchRank } from 'src/common/search-rank.helpers';
+
+const USER_RESULT_LIMIT = 20;
 
 @Injectable()
 export class SearchService {
@@ -12,11 +15,28 @@ export class SearchService {
       return { users: [], posts: [] };
     }
 
-    const [users, posts] = await Promise.all([
+    const [priorityUsers, otherUsers, posts] = await Promise.all([
+      // Exact/prefix matches, queried directly rather than ranked out of a
+      // capped `contains` pool -- guarantees a true match is never crowded
+      // out by an unrelated "contains" hit when more than USER_RESULT_LIMIT
+      // rows contain the query substring.
+      this.prisma.user.findMany({
+        where: {
+          OR: [
+            { username: { equals: q, mode: 'insensitive' } },
+            { username: { startsWith: q, mode: 'insensitive' } },
+          ],
+        },
+        select: { ...PUBLIC_USER_SELECT, bio: true },
+        take: USER_RESULT_LIMIT,
+      }),
+      // Backfill with "contains anywhere" only up to the same limit --
+      // deduped against priorityUsers below, so this never needs to be
+      // larger than what the final result could actually use.
       this.prisma.user.findMany({
         where: { username: { contains: q, mode: 'insensitive' } },
         select: { ...PUBLIC_USER_SELECT, bio: true },
-        take: 20,
+        take: USER_RESULT_LIMIT,
       }),
       this.prisma.post.findMany({
         where: {
@@ -41,6 +61,10 @@ export class SearchService {
         take: 20,
       }),
     ]);
+
+    const seenIds = new Set(priorityUsers.map((u) => u.id));
+    const candidateUsers = [...priorityUsers, ...otherUsers.filter((u) => !seenIds.has(u.id))];
+    const users = sortByMatchRank(candidateUsers, q, (u) => u.username).slice(0, USER_RESULT_LIMIT);
 
     let likedPostIds = new Set<string>();
     if (currentUserId && posts.length > 0) {

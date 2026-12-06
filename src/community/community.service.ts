@@ -4,6 +4,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
 import { attachLikedByMe, POST_WITH_AUTHOR_SELECT, PublicPostDTO } from 'src/common/post.helpers';
 import { isUniqueConstraintViolation } from 'src/common/prisma.helpers';
+import { sortByMatchRank } from 'src/common/search-rank.helpers';
 import { CreateChannelDTO, CreateCommunityDTO, UpdateCommunityDTO } from './dto';
 
 const MAX_LIST_SIZE = 50;
@@ -96,7 +97,7 @@ export class CommunityService {
   // here; get() below still resolves a private community by direct id, so
   // joining never requires an invite step.
   async list(userId: string, q?: string) {
-    return this.prisma.community.findMany({
+    const communities = await this.prisma.community.findMany({
       where: {
         AND: [
           q ? { name: { contains: q, mode: 'insensitive' } } : {},
@@ -107,6 +108,12 @@ export class CommunityService {
       orderBy: { createdAt: 'desc' },
       include: { _count: { select: { memberships: true } } },
     });
+    // Same exact/prefix/contains ranking search.service.ts applies to
+    // usernames -- without it a community actually named "Rust" could rank
+    // below "a-rust-fanclub" for the query "rust", which is exactly the
+    // ranking problem that fix exists to solve, just for the other field
+    // this app's search surface matches on.
+    return q ? sortByMatchRank(communities, q, (c) => c.name) : communities;
   }
 
   async get(communityId: string, userId: string) {
@@ -191,6 +198,36 @@ export class CommunityService {
       }),
     ]);
     return rows.map(({ user, role, joinedAt }) => ({ ...user, role, joinedAt }));
+  }
+
+  // Promoting to MODERATOR is owner-only -- minting a peer moderator is a
+  // bigger trust delegation than the "edit settings, remove members" a
+  // moderator is already granted, same reasoning delete() uses. Demoting a
+  // MODERATOR back to MEMBER is strictly milder than the outright removal
+  // a moderator can already do via removeMember(), so it's allowed at that
+  // same OWNER-or-MODERATOR bar instead -- otherwise a moderator could kick
+  // a peer moderator entirely but couldn't perform the gentler act of just
+  // demoting them, which would be an inconsistent permission model.
+  async setMemberRole(
+    communityId: string,
+    targetUserId: string,
+    actingUserId: string,
+    role: CommunityRole,
+  ) {
+    if (role === 'OWNER') {
+      throw new HttpException('Ownership transfer is not supported yet', 400);
+    }
+    const requiredRoles: CommunityRole[] = role === 'MODERATOR' ? ['OWNER'] : ['OWNER', 'MODERATOR'];
+    await this.requireRole(communityId, actingUserId, requiredRoles);
+    const target = await this.getMembership(communityId, targetUserId);
+    if (!target) {
+      throw new HttpException('That user is not a member', 404);
+    }
+    if (target.role === 'OWNER') {
+      throw new HttpException("Cannot change the owner's role", 400);
+    }
+    await this.prisma.membership.update({ where: { id: target.id }, data: { role } });
+    return { role };
   }
 
   async removeMember(communityId: string, targetUserId: string, actingUserId: string) {
