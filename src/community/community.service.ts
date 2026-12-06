@@ -272,6 +272,10 @@ export class CommunityService {
       orderBy: { createdAt: 'desc' },
       select: POST_WITH_AUTHOR_SELECT,
     });
-    return (await attachLikedByMe(this.prisma, posts, userId)) as PublicPostDTO[];
+    return (await attachLikedByMe(posts, userId, (postIds, uid) =>
+      this.prisma.like
+        .findMany({ where: { userId: uid, postId: { in: postIds } }, select: { postId: true } })
+        .then((likes) => likes.map((like) => like.postId)),
+    )) as PublicPostDTO[];
   }
 }

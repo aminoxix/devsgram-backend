@@ -67,20 +67,19 @@ export type PublicPostDTO = Omit<PostModel, 'aiExplanation'> & {
   likedByMe: boolean;
 };
 
-// Annotates each post with whether currentUserId has liked it (false for
-// every post when currentUserId is omitted, e.g. an anonymous feed view).
+// Annotates each item with whether currentUserId has liked it (false for
+// every item when currentUserId is omitted, e.g. an anonymous feed view).
+// Not hardcoded to Post/Like -- the caller supplies how to fetch its own
+// liked ids (Reel/ReelLike reuses this the same way Post/Like does) rather
+// than this helper re-querying a specific table/field pair itself.
 export async function attachLikedByMe<T extends { id: string }>(
-  prisma: PrismaService,
-  posts: T[],
+  items: T[],
   currentUserId: string | undefined,
+  fetchLikedIds: (itemIds: string[], userId: string) => Promise<string[]>,
 ): Promise<(T & { likedByMe: boolean })[]> {
-  let likedPostIds = new Set<string>();
-  if (currentUserId && posts.length > 0) {
-    const myLikes = await prisma.like.findMany({
-      where: { userId: currentUserId, postId: { in: posts.map((p) => p.id) } },
-      select: { postId: true },
-    });
-    likedPostIds = new Set(myLikes.map((l) => l.postId));
+  let likedIds = new Set<string>();
+  if (currentUserId && items.length > 0) {
+    likedIds = new Set(await fetchLikedIds(items.map((item) => item.id), currentUserId));
   }
-  return posts.map((post) => ({ ...post, likedByMe: likedPostIds.has(post.id) }));
+  return items.map((item) => ({ ...item, likedByMe: likedIds.has(item.id) }));
 }

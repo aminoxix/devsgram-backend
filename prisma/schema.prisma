@@ -33,6 +33,8 @@ model User {
   likes       Like[]
   comments    Comment[]
   submissions ChallengeSubmission[]
+  reels       Reel[]
+  reelLikes   ReelLike[]
 
   // Don't "simplify" these to match Follow's own follower/following field
   // names -- see the comment on the Follow model below for why the relation
@@ -92,6 +94,38 @@ model Like {
 
   @@unique([postId, userId])
   @@map("likes")
+}
+
+// Short vertical video, distinct from Post -- its own feed/ranking/aspect
+// ratio rather than another Post variant. thumbnailUrl is optional because
+// it's generated client-side from the picked video (no server-side video
+// processing infra in this project); a reel without one just has no poster
+// frame in the feed.
+model Reel {
+  id           String   @id @default(cuid())
+  videoUrl     String
+  thumbnailUrl String?
+  caption      String?
+  authorId     String
+  createdAt    DateTime @default(now())
+
+  Author User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes  ReelLike[]
+
+  @@map("reels")
+}
+
+model ReelLike {
+  id        String   @id @default(cuid())
+  reelId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, userId])
+  @@map("reel_likes")
 }
 
 model Comment {

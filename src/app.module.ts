@@ -23,6 +23,7 @@ import { ConversationModule } from './conversation/conversation.module';
 import { AiModule } from './ai/ai.module';
 import { ChallengeModule } from './challenge/challenge.module';
 import { CommunityModule } from './community/community.module';
+import { ReelModule } from './reel/reel.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { CommunityModule } from './community/community.module';
     AiModule,
     ChallengeModule,
     CommunityModule,
+    ReelModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, PostService, AssetService],

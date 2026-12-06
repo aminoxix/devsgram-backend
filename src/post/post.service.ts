@@ -19,6 +19,16 @@ export class PostService {
     private communityService: CommunityService,
   ) {}
 
+  // Arrow property (not a method) so it keeps its `this` binding when passed
+  // as a bare callback to attachLikedByMe.
+  private fetchLikedPostIds = async (postIds: string[], userId: string): Promise<string[]> => {
+    const likes = await this.prisma.like.findMany({
+      where: { userId, postId: { in: postIds } },
+      select: { postId: true },
+    });
+    return likes.map((like) => like.postId);
+  };
+
   private async findOwnedPostOrThrow(id: string, userId: string) {
     const post = await this.prisma.post.findUnique({ where: { id } });
     if (!post) {
@@ -179,7 +189,7 @@ export class PostService {
         orderBy: { createdAt: 'desc' },
         select: POST_WITH_AUTHOR_SELECT,
       });
-      return (await attachLikedByMe(this.prisma, posts, userId)) as PublicPostDTO[];
+      return (await attachLikedByMe(posts, userId, this.fetchLikedPostIds)) as PublicPostDTO[];
     } catch (error) {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }
@@ -195,7 +205,7 @@ export class PostService {
         orderBy: { createdAt: 'desc' },
         select: POST_WITH_AUTHOR_SELECT,
       });
-      return (await attachLikedByMe(this.prisma, posts, currentUserId)) as PublicPostDTO[];
+      return (await attachLikedByMe(posts, currentUserId, this.fetchLikedPostIds)) as PublicPostDTO[];
     } catch (error) {
       throw new HttpException(`Something went wrong: ${error}`, 500);
     }
