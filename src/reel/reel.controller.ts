@@ -23,6 +23,12 @@ export class ReelController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Get('mine')
+  mine(@CurrentUser() user: SafeUser): Promise<PublicReelDTO[]> {
+    return this.reelService.mine(user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   delete(@Param('id') id: string, @CurrentUser() user: SafeUser): Promise<string> {
     return this.reelService.delete(id, user.id);

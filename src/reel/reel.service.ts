@@ -60,6 +60,18 @@ export class ReelService {
     return (await attachLikedByMe(reels, currentUserId, this.fetchLikedReelIds)) as PublicReelDTO[];
   }
 
+  // A user's own reels for their Profile screen, same shape as feed() --
+  // there's no draft/published distinction on Reel the way Post has one, so
+  // unlike PostService.getAll() this is just feed() filtered to one author.
+  async mine(userId: string): Promise<PublicReelDTO[]> {
+    const reels = await this.prisma.reel.findMany({
+      where: { authorId: userId },
+      orderBy: { createdAt: 'desc' },
+      select: REEL_WITH_AUTHOR_SELECT,
+    });
+    return (await attachLikedByMe(reels, userId, this.fetchLikedReelIds)) as PublicReelDTO[];
+  }
+
   private async findReelOrThrow(id: string) {
     const reel = await this.prisma.reel.findUnique({ where: { id } });
     if (!reel) {
