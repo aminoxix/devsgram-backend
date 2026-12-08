@@ -1,5 +1,5 @@
 import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
-import { Story as StoryModel } from '@prisma/client';
+import { Story as StoryModel, VerificationTier } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
 import { ONE_DAY_MS } from 'src/common/date.helpers';
@@ -18,7 +18,7 @@ export type PublicStory = Pick<StoryModel, keyof typeof STORY_SELECT> & {
 };
 
 export type StoryGroup = {
-  Author: { id: string; username: string | null; avatarUrl: string | null };
+  Author: { id: string; username: string | null; avatarUrl: string | null; verificationTier: VerificationTier };
   viewedByMe: boolean;
   stories: PublicStory[];
 };

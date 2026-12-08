@@ -4,4 +4,5 @@ export const PUBLIC_USER_SELECT = {
   id: true,
   username: true,
   avatarUrl: true,
+  verificationTier: true,
 } as const;

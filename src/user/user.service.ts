@@ -19,11 +19,16 @@ export class UserService {
         _count: {
           select: { posts: { where: { published: true } }, followers: true, following: true },
         },
+        // Just existence, not the portfolio itself -- the profile screen
+        // only needs to know whether to show a "View portfolio" link;
+        // GET /portfolio/:username is the real fetch for its content.
+        portfolio: { select: { id: true } },
       },
     });
     if (!user) {
       throw new HttpException('User not found', 404);
     }
-    return user;
+    const { portfolio, ...rest } = user;
+    return { ...rest, hasPortfolio: portfolio !== null };
   }
 }
