@@ -35,6 +35,8 @@ model User {
   submissions ChallengeSubmission[]
   reels       Reel[]
   reelLikes   ReelLike[]
+  stories     Story[]
+  storyViews  StoryView[]
 
   // Don't "simplify" these to match Follow's own follower/following field
   // names -- see the comment on the Follow model below for why the relation
@@ -126,6 +128,53 @@ model ReelLike {
 
   @@unique([reelId, userId])
   @@map("reel_likes")
+}
+
+enum StoryMediaType {
+  IMAGE
+  VIDEO
+}
+
+// 24h-expiry content, distinct from Post/Reel. expiresAt is stored rather
+// than computed from createdAt so every read path can filter on it directly
+// (`expiresAt: { gt: now() }`) without an eager cleanup job -- same
+// read-time-expiry approach the daily-streak reset uses (see
+// `effectiveStreak()` in common/date.helpers.ts). A real cleanup job (or a
+// scheduled hard-delete of expired rows) is future work, not needed for
+// correctness here.
+model Story {
+  id        String         @id @default(cuid())
+  mediaUrl  String
+  mediaType StoryMediaType
+  authorId  String
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+
+  Author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views  StoryView[]
+
+  // Unlike Post/Reel, this table has no cleanup job (see the comment above)
+  // so it only grows -- feed()'s `expiresAt: { gt: now() }` filter needs this
+  // index or it degrades into a full scan as expired rows pile up.
+  @@index([expiresAt])
+  @@map("stories")
+}
+
+// Doubles as both "has this viewer seen it" (for the unviewed/viewed ring
+// state in the tray) and the viewed-by list the story's own author could be
+// shown later -- the relation already supports a "who viewed my story"
+// endpoint even though the frontend doesn't build that UI in this pass.
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  viewerId String
+  viewedAt DateTime @default(now())
+
+  story  Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+  @@map("story_views")
 }
 
 model Comment {
