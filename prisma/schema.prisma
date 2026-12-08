@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "cockroachdb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -17,21 +17,325 @@ model User {
   id           String  @id @default(cuid())
   email        String  @unique
   hashPassword String
-  username     String?
-  posts        Post[]
+  username     String? @unique
+  avatarUrl    String?
+  bio          String?
+
+  xp             Int       @default(0)
+  currentStreak  Int       @default(0)
+  longestStreak  Int       @default(0)
+  lastActiveDate DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts       Post[]
+  likes       Like[]
+  comments    Comment[]
+  submissions ChallengeSubmission[]
+  reels       Reel[]
+  reelLikes   ReelLike[]
+  stories     Story[]
+  storyViews  StoryView[]
+
+  // Don't "simplify" these to match Follow's own follower/following field
+  // names -- see the comment on the Follow model below for why the relation
+  // names have to cross over.
+  following Follow[] @relation("following")
+  followers Follow[] @relation("followers")
+
+  conversations ConversationParticipant[]
+  messages      Message[]
+
+  memberships Membership[]
 
   @@map("users")
 }
 
 model Post {
-  id        String  @id @default(cuid())
+  id        String   @id @default(cuid())
   title     String
   content   String
   assets    String[]
   tags      String[]
-  published Boolean @default(false)
+  published Boolean  @default(false)
   authorId  String
-  Author    User    @relation(fields: [authorId], references: [id])
+  Author    User     @relation(fields: [authorId], references: [id])
+
+  language      String?
+  aiSummary     String?
+  aiTags        String[]
+  aiExplanation String?
+
+  // Null for a public-feed post; set for a post made inside a community
+  // channel instead -- see Channel below. getAllPublished() filters this
+  // to null so channel posts don't leak into the public feed.
+  channelId String?
+  // Cascade, not SetNull -- a post orphaned back to channelId: null would
+  // reappear in the public feed (getAllPublished filters on channelId:
+  // null), which is the opposite of what deleting its community should do.
+  Channel Channel? @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  likes    Like[]
+  comments Comment[]
 
   @@map("posts")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+// Short vertical video, distinct from Post -- its own feed/ranking/aspect
+// ratio rather than another Post variant. thumbnailUrl is optional because
+// it's generated client-side from the picked video (no server-side video
+// processing infra in this project); a reel without one just has no poster
+// frame in the feed.
+model Reel {
+  id           String   @id @default(cuid())
+  videoUrl     String
+  thumbnailUrl String?
+  caption      String?
+  authorId     String
+  createdAt    DateTime @default(now())
+
+  Author User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes  ReelLike[]
+
+  @@map("reels")
+}
+
+model ReelLike {
+  id        String   @id @default(cuid())
+  reelId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  reel Reel @relation(fields: [reelId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reelId, userId])
+  @@map("reel_likes")
+}
+
+enum StoryMediaType {
+  IMAGE
+  VIDEO
+}
+
+// 24h-expiry content, distinct from Post/Reel. expiresAt is stored rather
+// than computed from createdAt so every read path can filter on it directly
+// (`expiresAt: { gt: now() }`) without an eager cleanup job -- same
+// read-time-expiry approach the daily-streak reset uses (see
+// `effectiveStreak()` in common/date.helpers.ts). A real cleanup job (or a
+// scheduled hard-delete of expired rows) is future work, not needed for
+// correctness here.
+model Story {
+  id        String         @id @default(cuid())
+  mediaUrl  String
+  mediaType StoryMediaType
+  authorId  String
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+
+  Author User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  views  StoryView[]
+
+  // Unlike Post/Reel, this table has no cleanup job (see the comment above)
+  // so it only grows -- feed()'s `expiresAt: { gt: now() }` filter needs this
+  // index or it degrades into a full scan as expired rows pile up.
+  @@index([expiresAt])
+  @@map("stories")
+}
+
+// Doubles as both "has this viewer seen it" (for the unviewed/viewed ring
+// state in the tray) and the viewed-by list the story's own author could be
+// shown later -- the relation already supports a "who viewed my story"
+// endpoint even though the frontend doesn't build that UI in this pass.
+model StoryView {
+  id       String   @id @default(cuid())
+  storyId  String
+  viewerId String
+  viewedAt DateTime @default(now())
+
+  story  Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewer User  @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([storyId, viewerId])
+  @@map("story_views")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  // Relation names intentionally cross the field names: User.following's
+  // reverse side is the rows where *this* user is the follower (Follow.follower),
+  // and User.followers' reverse side is the rows where this user is followed
+  // (Follow.following). Matching the names straight across (follower<->followers,
+  // following<->following) would make User.following list people who follow
+  // *you* instead of people *you* follow.
+  follower  User @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model DailyChallenge {
+  id         String     @id @default(cuid())
+  date       DateTime   @unique @db.Date
+  title      String
+  prompt     String
+  language   String
+  difficulty Difficulty @default(EASY)
+  xpReward   Int        @default(10)
+  createdAt  DateTime   @default(now())
+
+  submissions ChallengeSubmission[]
+
+  @@map("daily_challenges")
+}
+
+model ChallengeSubmission {
+  id          String   @id @default(cuid())
+  challengeId String
+  userId      String
+  code        String
+  passed      Boolean  @default(true)
+  submittedAt DateTime @default(now())
+
+  challenge DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@map("challenge_submissions")
+}
+
+// Modeled as N-participant from the start (not a 1:1-only DM) so group
+// conversations don't require a schema migration later.
+model Conversation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id             String   @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@map("conversation_participants")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+enum CommunityRole {
+  OWNER
+  MODERATOR
+  MEMBER
+}
+
+// PUBLIC/PRIVATE currently only controls discoverability (whether a
+// non-member sees it in the browse/search listing) -- not an access gate.
+// Anyone can still join either kind via the same join endpoint; a real
+// invite/request-to-join flow for PRIVATE communities is future work.
+enum CommunityVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+model Community {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  description String?
+  visibility  CommunityVisibility @default(PUBLIC)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  memberships Membership[]
+  channels    Channel[]
+
+  @@map("communities")
+}
+
+model Membership {
+  id          String        @id @default(cuid())
+  communityId String
+  userId      String
+  role        CommunityRole @default(MEMBER)
+  joinedAt    DateTime      @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+  @@map("memberships")
+}
+
+model Channel {
+  id          String   @id @default(cuid())
+  communityId String
+  name        String
+  createdAt   DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  posts     Post[]
+
+  @@unique([communityId, name])
+  @@map("channels")
 }
