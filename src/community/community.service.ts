@@ -39,7 +39,11 @@ export class CommunityService {
     return (await this.getMembership(communityId, userId)) !== null;
   }
 
-  private async requireRole(communityId: string, userId: string, roles: CommunityRole[]) {
+  // Public for the same reason as isMember above -- LiveRoomService reuses
+  // this exact "is this user allowed to do OWNER/MODERATOR-only things"
+  // check (for starting/ending a room, managing speakers) rather than
+  // re-querying Membership and risking a second, drifting definition.
+  async requireRole(communityId: string, userId: string, roles: CommunityRole[]) {
     const membership = await this.getMembership(communityId, userId);
     if (!membership || !roles.includes(membership.role)) {
       throw new ForbiddenException('You do not have permission to do that');
