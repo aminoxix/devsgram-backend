@@ -49,6 +49,9 @@ model User {
 
   memberships Membership[]
 
+  hostedLiveRooms       LiveRoom[]
+  liveRoomParticipation LiveRoomParticipant[]
+
   @@map("users")
 }
 
@@ -309,6 +312,7 @@ model Community {
 
   memberships Membership[]
   channels    Channel[]
+  liveRooms   LiveRoom[]
 
   @@map("communities")
 }
@@ -338,4 +342,61 @@ model Channel {
 
   @@unique([communityId, name])
   @@map("channels")
+}
+
+enum LiveRoomRole {
+  HOST
+  SPEAKER
+  LISTENER
+}
+
+// One real-time audio room per community, backed by a LiveKit SFU session
+// (LiveRoomService owns the LiveKit room name/token minting; this row is
+// just the app-level record of who's hosting and when it ran). Prisma's
+// schema DSL has no syntax for a conditional/partial unique index (@@unique
+// can't take a WHERE clause), so "at most one active room per community" is
+// instead enforced by a partial unique index added as raw SQL in this
+// model's migration (see live_rooms_one_active_per_community in
+// prisma/migrations/20261208150018_add_live_rooms/migration.sql) -- a plain
+// transaction+findFirst check alone can't close this race under Postgres's
+// default READ COMMITTED isolation. LiveRoomService.create() still does the
+// findFirst check first, as a fast, friendly 409 for the common case; the
+// index is what makes the invariant actually hold under concurrency.
+model LiveRoom {
+  id          String    @id @default(cuid())
+  communityId String
+  hostId      String
+  title       String?
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  community    Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  host         User                  @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  participants LiveRoomParticipant[]
+
+  @@index([communityId, endedAt])
+  @@map("live_rooms")
+}
+
+// A row per user who has ever joined a given room, not just those
+// currently connected -- `leftAt: null` is "still in the room", kept
+// (rather than deleted on leave) so the room retains a participant/raised
+// hand history for its lifetime. role starts LISTENER and is promoted to
+// SPEAKER by the host; LiveRoomService re-applies the matching LiveKit
+// publish grant via the server SDK's updateParticipant, so a promoted
+// participant doesn't need to reconnect to start publishing audio.
+model LiveRoomParticipant {
+  id           String       @id @default(cuid())
+  roomId       String
+  userId       String
+  role         LiveRoomRole @default(LISTENER)
+  raisedHandAt DateTime?
+  joinedAt     DateTime     @default(now())
+  leftAt       DateTime?
+
+  room LiveRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@map("live_room_participants")
 }
