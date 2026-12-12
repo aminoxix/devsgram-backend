@@ -1,12 +1,12 @@
-# Graph Report - /Users/aminos/Downloads/vsc/devsgram-backend  (2026-12-08)
+# Graph Report - /Users/aminos/Downloads/vsc/devsgram-backend  (2026-12-11)
 
 ## Corpus Check
-- 93 files · ~15,713 words
+- 89 files · ~15,730 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 374 nodes · 384 edges · 80 communities detected
-- Extraction: 89% EXTRACTED · 11% INFERRED · 0% AMBIGUOUS · INFERRED: 43 edges (avg confidence: 0.8)
+- 369 nodes · 398 edges · 76 communities detected
+- Extraction: 88% EXTRACTED · 12% INFERRED · 0% AMBIGUOUS · INFERRED: 49 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -86,17 +86,13 @@
 - [[_COMMUNITY_Community 73|Community 73]]
 - [[_COMMUNITY_Community 74|Community 74]]
 - [[_COMMUNITY_Community 75|Community 75]]
-- [[_COMMUNITY_Community 76|Community 76]]
-- [[_COMMUNITY_Community 77|Community 77]]
-- [[_COMMUNITY_Community 78|Community 78]]
-- [[_COMMUNITY_Community 79|Community 79]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `CommunityService` - 18 edges
-2. `CommunityController` - 14 edges
-3. `PortfolioService` - 13 edges
+2. `LiveRoomService` - 17 edges
+3. `CommunityController` - 14 edges
 4. `PostService` - 11 edges
-5. `PortfolioController` - 10 edges
+5. `LiveRoomController` - 11 edges
 6. `PostController` - 9 edges
 7. `ReelService` - 9 edges
 8. `StoryService` - 9 edges
@@ -109,28 +105,28 @@
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.12
-Nodes (4): AuthService, bootstrap(), main(), StoryService
+Cohesion: 0.11
+Nodes (4): AuthService, ConversationService, bootstrap(), main()
 
 ### Community 1 - "Community 1"
 Cohesion: 0.13
 Nodes (3): attachLikedByMe(), PostService, ReelService
 
 ### Community 2 - "Community 2"
-Cohesion: 0.2
-Nodes (3): CommunityService, slugify(), isUniqueConstraintViolation()
-
-### Community 3 - "Community 3"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (4): AiController, CommentController, CommentService, findPublishedPostOrThrow()
 
+### Community 3 - "Community 3"
+Cohesion: 0.21
+Nodes (3): CommunityService, slugify(), isUniqueConstraintViolation()
+
 ### Community 4 - "Community 4"
-Cohesion: 0.18
-Nodes (8): AiService, ClaudeApiError, dedupeTags(), detectLanguageHeuristic(), extractKeywordTags(), heuristicAnalyze(), parseAnalysis(), truncate()
+Cohesion: 0.21
+Nodes (2): LiveRoomService, requireLiveKitConfig()
 
 ### Community 5 - "Community 5"
-Cohesion: 0.19
-Nodes (4): isBoundedString(), isHttpUrl(), PortfolioService, validateBlockContent()
+Cohesion: 0.18
+Nodes (8): AiService, ClaudeApiError, dedupeTags(), detectLanguageHeuristic(), extractKeywordTags(), heuristicAnalyze(), parseAnalysis(), truncate()
 
 ### Community 6 - "Community 6"
 Cohesion: 0.17
@@ -141,12 +137,12 @@ Cohesion: 0.13
 Nodes (1): CommunityController
 
 ### Community 8 - "Community 8"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (2): FollowService, LikeService
 
 ### Community 9 - "Community 9"
-Cohesion: 0.18
-Nodes (1): PortfolioController
+Cohesion: 0.17
+Nodes (1): LiveRoomController
 
 ### Community 10 - "Community 10"
 Cohesion: 0.2
@@ -157,8 +153,8 @@ Cohesion: 0.22
 Nodes (1): ReelController
 
 ### Community 12 - "Community 12"
-Cohesion: 0.31
-Nodes (1): ConversationService
+Cohesion: 0.33
+Nodes (1): StoryService
 
 ### Community 13 - "Community 13"
 Cohesion: 0.25
@@ -302,75 +298,75 @@ Nodes (1): AiModule
 
 ### Community 48 - "Community 48"
 Cohesion: 1.0
-Nodes (1): PortfolioModule
+Nodes (1): ChallengeModule
 
 ### Community 49 - "Community 49"
 Cohesion: 1.0
-Nodes (1): ReorderPortfolioBlocksDTO
+Nodes (1): SubmitChallengeDTO
 
 ### Community 50 - "Community 50"
 Cohesion: 1.0
-Nodes (1): CreatePortfolioBlockDTO
+Nodes (1): CommunityModule
 
 ### Community 51 - "Community 51"
 Cohesion: 1.0
-Nodes (1): CreatePortfolioDTO
+Nodes (1): CreateCommunityDTO
 
 ### Community 52 - "Community 52"
 Cohesion: 1.0
-Nodes (1): UpdatePortfolioBlockDTO
+Nodes (1): UpdateCommunityDTO
 
 ### Community 53 - "Community 53"
 Cohesion: 1.0
-Nodes (1): UpdatePortfolioDTO
+Nodes (1): CreateChannelDTO
 
 ### Community 54 - "Community 54"
 Cohesion: 1.0
-Nodes (1): ChallengeModule
+Nodes (1): UpdateMemberRoleDTO
 
 ### Community 55 - "Community 55"
 Cohesion: 1.0
-Nodes (1): SubmitChallengeDTO
+Nodes (1): LiveRoomModule
 
 ### Community 56 - "Community 56"
 Cohesion: 1.0
-Nodes (1): CommunityModule
+Nodes (1): CreateLiveRoomDTO
 
 ### Community 57 - "Community 57"
 Cohesion: 1.0
-Nodes (1): CreateCommunityDTO
+Nodes (1): StoryModule
 
 ### Community 58 - "Community 58"
 Cohesion: 1.0
-Nodes (1): UpdateCommunityDTO
+Nodes (1): CreateStoryDTO
 
 ### Community 59 - "Community 59"
 Cohesion: 1.0
-Nodes (1): CreateChannelDTO
+Nodes (1): AssetModule
 
 ### Community 60 - "Community 60"
 Cohesion: 1.0
-Nodes (1): UpdateMemberRoleDTO
+Nodes (1): AssetDTO
 
 ### Community 61 - "Community 61"
 Cohesion: 1.0
-Nodes (1): StoryModule
+Nodes (1): ConversationModule
 
 ### Community 62 - "Community 62"
 Cohesion: 1.0
-Nodes (1): CreateStoryDTO
+Nodes (0): 
 
 ### Community 63 - "Community 63"
 Cohesion: 1.0
-Nodes (1): AssetModule
+Nodes (0): 
 
 ### Community 64 - "Community 64"
 Cohesion: 1.0
-Nodes (1): AssetDTO
+Nodes (0): 
 
 ### Community 65 - "Community 65"
 Cohesion: 1.0
-Nodes (1): ConversationModule
+Nodes (0): 
 
 ### Community 66 - "Community 66"
 Cohesion: 1.0
@@ -412,24 +408,8 @@ Nodes (0):
 Cohesion: 1.0
 Nodes (0): 
 
-### Community 76 - "Community 76"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 77 - "Community 77"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 78 - "Community 78"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 79 - "Community 79"
-Cohesion: 1.0
-Nodes (0): 
-
 ## Knowledge Gaps
-- **38 isolated node(s):** `AppModule`, `LikeModule`, `PostModule`, `PostDTO`, `ReelModule` (+33 more)
+- **34 isolated node(s):** `AppModule`, `LikeModule`, `PostModule`, `PostDTO`, `ReelModule` (+29 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **Thin community `Community 32`** (2 nodes): `AppModule`, `app.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -463,49 +443,49 @@ Nodes (0):
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 47`** (2 nodes): `AiModule`, `ai.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 48`** (2 nodes): `PortfolioModule`, `portfolio.module.ts`
+- **Thin community `Community 48`** (2 nodes): `ChallengeModule`, `challenge.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 49`** (2 nodes): `ReorderPortfolioBlocksDTO`, `reorder-portfolio-blocks.dto.ts`
+- **Thin community `Community 49`** (2 nodes): `SubmitChallengeDTO`, `submit-challenge.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 50`** (2 nodes): `CreatePortfolioBlockDTO`, `create-portfolio-block.dto.ts`
+- **Thin community `Community 50`** (2 nodes): `CommunityModule`, `community.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 51`** (2 nodes): `CreatePortfolioDTO`, `create-portfolio.dto.ts`
+- **Thin community `Community 51`** (2 nodes): `CreateCommunityDTO`, `create-community.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 52`** (2 nodes): `UpdatePortfolioBlockDTO`, `update-portfolio-block.dto.ts`
+- **Thin community `Community 52`** (2 nodes): `UpdateCommunityDTO`, `update-community.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 53`** (2 nodes): `UpdatePortfolioDTO`, `update-portfolio.dto.ts`
+- **Thin community `Community 53`** (2 nodes): `CreateChannelDTO`, `create-channel.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 54`** (2 nodes): `ChallengeModule`, `challenge.module.ts`
+- **Thin community `Community 54`** (2 nodes): `UpdateMemberRoleDTO`, `update-member-role.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 55`** (2 nodes): `SubmitChallengeDTO`, `submit-challenge.dto.ts`
+- **Thin community `Community 55`** (2 nodes): `LiveRoomModule`, `live-room.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 56`** (2 nodes): `CommunityModule`, `community.module.ts`
+- **Thin community `Community 56`** (2 nodes): `CreateLiveRoomDTO`, `create-live-room.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 57`** (2 nodes): `CreateCommunityDTO`, `create-community.dto.ts`
+- **Thin community `Community 57`** (2 nodes): `StoryModule`, `story.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 58`** (2 nodes): `UpdateCommunityDTO`, `update-community.dto.ts`
+- **Thin community `Community 58`** (2 nodes): `CreateStoryDTO`, `create-story.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 59`** (2 nodes): `CreateChannelDTO`, `create-channel.dto.ts`
+- **Thin community `Community 59`** (2 nodes): `AssetModule`, `asset.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 60`** (2 nodes): `UpdateMemberRoleDTO`, `update-member-role.dto.ts`
+- **Thin community `Community 60`** (2 nodes): `AssetDTO`, `asset.dto.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 61`** (2 nodes): `StoryModule`, `story.module.ts`
+- **Thin community `Community 61`** (2 nodes): `ConversationModule`, `conversation.module.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 62`** (2 nodes): `CreateStoryDTO`, `create-story.dto.ts`
+- **Thin community `Community 62`** (1 nodes): `app.e2e-spec.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 63`** (2 nodes): `AssetModule`, `asset.module.ts`
+- **Thin community `Community 63`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 64`** (2 nodes): `AssetDTO`, `asset.dto.ts`
+- **Thin community `Community 64`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 65`** (2 nodes): `ConversationModule`, `conversation.module.ts`
+- **Thin community `Community 65`** (1 nodes): `current-user.decorator.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 66`** (1 nodes): `app.e2e-spec.ts`
+- **Thin community `Community 66`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 67`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 68`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 69`** (1 nodes): `current-user.decorator.ts`
+- **Thin community `Community 69`** (1 nodes): `public-user.select.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 70`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -513,35 +493,25 @@ Nodes (0):
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 72`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 73`** (1 nodes): `public-user.select.ts`
+- **Thin community `Community 73`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 74`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 75`** (1 nodes): `index.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 76`** (1 nodes): `index.ts`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 77`** (1 nodes): `index.ts`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 78`** (1 nodes): `index.ts`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 79`** (1 nodes): `index.ts`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CommunityService` connect `Community 2` to `Community 13`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
-- **Why does `isUniqueConstraintViolation()` connect `Community 2` to `Community 0`, `Community 5`, `Community 6`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Why does `findPublishedPostOrThrow()` connect `Community 3` to `Community 8`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Why does `CommunityService` connect `Community 3` to `Community 4`, `Community 13`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **What connects `AppModule`, `LikeModule`, `PostModule` to the rest of the system?**
-  _38 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _34 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.13 - nodes in this community are weakly interconnected._
-- **Should `Community 3` be split into smaller, more focused modules?**
-  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
+- **Should `Community 2` be split into smaller, more focused modules?**
+  _Cohesion score 0.11 - nodes in this community are weakly interconnected._
+- **Should `Community 7` be split into smaller, more focused modules?**
+  _Cohesion score 0.13 - nodes in this community are weakly interconnected._

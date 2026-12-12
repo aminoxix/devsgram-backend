@@ -26,6 +26,7 @@ import { CommunityModule } from './community/community.module';
 import { ReelModule } from './reel/reel.module';
 import { StoryModule } from './story/story.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { LiveRoomModule } from './live-room/live-room.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { PortfolioModule } from './portfolio/portfolio.module';
     ReelModule,
     StoryModule,
     PortfolioModule,
+    LiveRoomModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService, PostService, AssetService],
