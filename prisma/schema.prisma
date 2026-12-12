@@ -13,6 +13,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// NONE: no badge. VERIFIED: admin/seed-grantable, not self-service in this
+// pass -- a real request/review flow is future work. PORTFOLIO: granted
+// automatically once a user's own Portfolio meets the completion bar (see
+// PortfolioService), never admin-granted. A single tier rather than two
+// independent booleans, per product decision -- extending to a future tier
+// (e.g. a paid one) is one enum value, not a new column. Not an ordinal
+// ranking -- completing a portfolio only sets this when it's currently
+// NONE, so it can never downgrade an admin-granted VERIFIED.
+enum VerificationTier {
+  NONE
+  VERIFIED
+  PORTFOLIO
+}
+
 model User {
   id           String  @id @default(cuid())
   email        String  @unique
@@ -26,6 +40,8 @@ model User {
   longestStreak  Int       @default(0)
   lastActiveDate DateTime?
 
+  verificationTier VerificationTier @default(NONE)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -37,6 +53,7 @@ model User {
   reelLikes   ReelLike[]
   stories     Story[]
   storyViews  StoryView[]
+  portfolio   Portfolio?
 
   // Don't "simplify" these to match Follow's own follower/following field
   // names -- see the comment on the Follow model below for why the relation
@@ -342,6 +359,54 @@ model Channel {
 
   @@unique([communityId, name])
   @@map("channels")
+}
+
+enum PortfolioBlockType {
+  TEXT
+  IMAGE
+  PROJECT_LINK
+  EMBED
+}
+
+// Separate from User.bio -- a structured, ordered set of typed blocks a
+// user builds up over time, rather than one free-text field. One per user
+// (not a list) -- a profile has a single portfolio, same way it has a
+// single bio.
+model Portfolio {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blocks PortfolioBlock[]
+
+  @@map("portfolios")
+}
+
+model PortfolioBlock {
+  id          String             @id @default(cuid())
+  portfolioId String
+  type        PortfolioBlockType
+  // Block-type-specific fields kept as a flexible JSON blob rather than a
+  // wide table of nullable per-type columns -- each type uses a different
+  // subset (TEXT: {text}; IMAGE: {imageUrl, caption?}; PROJECT_LINK:
+  // {label, url}; EMBED: {url}), validated by PortfolioService against the
+  // block's own `type` on every write, not by the schema itself.
+  content Json
+  // Dense 0-based position among a portfolio's blocks. No DB-level
+  // uniqueness constraint on (portfolioId, order) -- reorder() rewrites
+  // every block's order to match a given array in one transaction, which
+  // would transiently collide against an immediate (non-deferrable)
+  // unique index mid-transaction; PortfolioService is the sole writer of
+  // this column and is what keeps it dense and gap-free instead.
+  order Int
+
+  portfolio Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioId, order])
+  @@map("portfolio_blocks")
 }
 
 enum LiveRoomRole {

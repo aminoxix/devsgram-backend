@@ -25,6 +25,7 @@ import { ChallengeModule } from './challenge/challenge.module';
 import { CommunityModule } from './community/community.module';
 import { ReelModule } from './reel/reel.module';
 import { StoryModule } from './story/story.module';
+import { PortfolioModule } from './portfolio/portfolio.module';
 import { LiveRoomModule } from './live-room/live-room.module';
 
 @Module({
@@ -44,6 +45,7 @@ import { LiveRoomModule } from './live-room/live-room.module';
     CommunityModule,
     ReelModule,
     StoryModule,
+    PortfolioModule,
     LiveRoomModule,
   ],
   controllers: [AppController],

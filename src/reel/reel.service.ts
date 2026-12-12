@@ -1,5 +1,5 @@
 import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
-import { Reel as ReelModel } from '@prisma/client';
+import { Reel as ReelModel, VerificationTier } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from 'src/common/public-user.select';
 import { attachLikedByMe } from 'src/common/post.helpers';
@@ -17,7 +17,7 @@ const REEL_WITH_AUTHOR_SELECT = {
 } as const;
 
 export type PublicReelDTO = ReelModel & {
-  Author: { id: string; username: string | null; avatarUrl: string | null };
+  Author: { id: string; username: string | null; avatarUrl: string | null; verificationTier: VerificationTier };
   _count: { likes: number };
   likedByMe: boolean;
 };

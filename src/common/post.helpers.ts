@@ -1,5 +1,5 @@
 import { HttpException } from '@nestjs/common';
-import { Post as PostModel } from '@prisma/client';
+import { Post as PostModel, VerificationTier } from '@prisma/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PUBLIC_USER_SELECT } from './public-user.select';
 
@@ -62,7 +62,7 @@ export const POST_WITH_AUTHOR_SELECT = {
 } as const;
 
 export type PublicPostDTO = Omit<PostModel, 'aiExplanation'> & {
-  Author: { id: string; username: string | null; avatarUrl: string | null };
+  Author: { id: string; username: string | null; avatarUrl: string | null; verificationTier: VerificationTier };
   _count: { likes: number; comments: number };
   likedByMe: boolean;
 };

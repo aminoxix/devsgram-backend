@@ -4,6 +4,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { getJwtSecret } from './jwt.constants';
 import { effectiveStreak } from 'src/common/date.helpers';
+import { VerificationTier } from '@prisma/client';
 
 export type JwtPayload = { sub: string; email: string };
 
@@ -17,6 +18,7 @@ const SAFE_USER_SELECT = {
   currentStreak: true,
   longestStreak: true,
   lastActiveDate: true,
+  verificationTier: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -31,6 +33,7 @@ export type SafeUser = {
   currentStreak: number;
   longestStreak: number;
   lastActiveDate: Date | null;
+  verificationTier: VerificationTier;
   createdAt: Date;
   updatedAt: Date;
 };
